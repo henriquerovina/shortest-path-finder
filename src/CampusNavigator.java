@@ -248,6 +248,7 @@ public class CampusNavigator extends JPanel {
         double pixels = Math.hypot(a.x - b.x, a.y - b.y);
         String in = JOptionPane.showInputDialog(this,
                 "Real straight-line distance between \"" + a.name + "\" and \"" + b.name + "\" in meters:");
+        requestFocusInWindow();
         try {
             double meters = Double.parseDouble(in.trim());
             if (meters <= 0 || pixels < 1) throw new NumberFormatException();
@@ -374,6 +375,7 @@ public class CampusNavigator extends JPanel {
             Node created;
             if (e.isShiftDown()) {
                 String name = JOptionPane.showInputDialog(this, "Building / door name:");
+                requestFocusInWindow();
                 if (name == null || name.trim().isEmpty()) return;
                 created = new Node(name.trim(), ox, oy, true);
             } else {
