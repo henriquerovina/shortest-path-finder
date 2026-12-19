@@ -50,6 +50,8 @@ public class CampusNavigator extends JFrame implements MapPanel.Host {
 
         refreshBuildingLists();
         updateRoute(false);
+        status("Loaded " + graph.buildings().size() + " buildings and " + graph.pending.size()
+                + " to place from <b>" + CampusGraph.locate(GRAPH_FILE).getAbsolutePath() + "</b>");
         setSize(1500, 860);
         setLocationRelativeTo(null);
     }
