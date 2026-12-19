@@ -36,5 +36,9 @@ The walkway network lives in `src/campus_graph.txt`, not in code. Press **'E'** 
 | Drag a node | Move it |
 | Right-click a node | Delete it |
 | **B** | Toggle selected node between building and waypoint |
+| **C** | Calibrate scale: click two nodes, enter their real distance in meters |
 | **Esc** | Deselect |
 | **Ctrl+S** | Save to `campus_graph.txt` |
+
+### 📏 Real walking distance
+After choosing a route the app shows the distance in meters and feet plus an estimated walk time (1.4 m/s). Until you calibrate, values are marked `~` and use a rough default scale. To calibrate, press **E**, then **C**, click two nodes whose real distance you know (for example from a map tool), enter it in meters, and press **Ctrl+S**. The scale is saved as the `S` line in `campus_graph.txt`.

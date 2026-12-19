@@ -70,6 +70,14 @@ public class CampusNavigator extends JPanel {
     private int nextWaypoint = 1;
     private String status = "";
 
+    // Real-world scale
+    private static final double DEFAULT_METERS_PER_PIXEL = 0.45; // rough guess until calibrated
+    private static final double WALKING_SPEED_MPS = 1.4;
+    private double metersPerPixel = DEFAULT_METERS_PER_PIXEL;
+    private boolean calibrated = false;
+    private boolean calibrating = false;
+    private Node calibA = null;
+
     // Animation & Scaling Constants
     private double animationProgress = 0.0;
     private Timer animationTimer;
@@ -99,12 +107,17 @@ public class CampusNavigator extends JPanel {
                 } else if (k == KeyEvent.VK_E) {
                     editMode = !editMode;
                     selected = null;
+                    calibrating = false;
                     if (editMode) techMode = true;
                     status = editMode ? "EDIT MODE" : "";
                 } else if (editMode && k == KeyEvent.VK_ESCAPE) {
                     selected = null;
                 } else if (editMode && k == KeyEvent.VK_S && e.isControlDown()) {
                     saveGraph(locate(GRAPH_FILE));
+                } else if (editMode && k == KeyEvent.VK_C) {
+                    calibrating = true;
+                    calibA = null;
+                    status = "CALIBRATE: click the first of two nodes with a known real distance";
                 } else if (editMode && k == KeyEvent.VK_B && selected != null) {
                     selected.building = !selected.building;
                 }
@@ -133,6 +146,7 @@ public class CampusNavigator extends JPanel {
                         status = endNode.minDistance == Double.POSITIVE_INFINITY
                                 ? "No walkable route between those buildings" : "";
                         if (!status.isEmpty()) shortestPath.clear();
+                        else status = routeSummary(endNode.minDistance);
 
                         animationProgress = 0.0;
                         if (animationTimer != null) animationTimer.stop();
@@ -222,6 +236,29 @@ public class CampusNavigator extends JPanel {
         return null;
     }
 
+    private String routeSummary(double pixels) {
+        double meters = pixels * metersPerPixel;
+        long minutes = Math.max(1, Math.round(meters / WALKING_SPEED_MPS / 60.0));
+        String approx = calibrated ? "" : "~";
+        return String.format("%s%d m (%s%d ft), about %s%d min walk%s", approx, Math.round(meters),
+                approx, Math.round(meters * 3.28084), approx, minutes, calibrated ? "" : "  [uncalibrated: E, then C]");
+    }
+
+    private void calibrate(Node a, Node b) {
+        double pixels = Math.hypot(a.x - b.x, a.y - b.y);
+        String in = JOptionPane.showInputDialog(this,
+                "Real straight-line distance between \"" + a.name + "\" and \"" + b.name + "\" in meters:");
+        try {
+            double meters = Double.parseDouble(in.trim());
+            if (meters <= 0 || pixels < 1) throw new NumberFormatException();
+            metersPerPixel = meters / pixels;
+            calibrated = true;
+            status = String.format("Scale set: %.3f m/pixel (Ctrl+S to save)", metersPerPixel);
+        } catch (NullPointerException | NumberFormatException ex) {
+            status = "Calibration cancelled";
+        }
+    }
+
     private void removeEdge(Node a, Node b) {
         a.adjacencies.removeIf(e -> e.target == b);
         b.adjacencies.removeIf(e -> e.target == a);
@@ -302,6 +339,20 @@ public class CampusNavigator extends JPanel {
     // --- Path editor ---
     private void editPress(MouseEvent e) {
         Node hit = findClickedNode(e.getX(), e.getY());
+        if (calibrating) {
+            if (hit == null) return;
+            if (calibA == null) {
+                calibA = hit;
+                status = "CALIBRATE: click the second node";
+            } else if (hit != calibA) {
+                calibrating = false;
+                Node first = calibA;
+                calibA = null;
+                calibrate(first, hit);
+            }
+            repaint();
+            return;
+        }
         double scaleX = getWidth() / ORIGINAL_WIDTH, scaleY = getHeight() / ORIGINAL_HEIGHT;
 
         if (SwingUtilities.isRightMouseButton(e)) {
@@ -368,6 +419,7 @@ public class CampusNavigator extends JPanel {
     // File format (tab separated):  N<TAB>name<TAB>x<TAB>y<TAB>B|W   and   E<TAB>nameA<TAB>nameB
     private void saveGraph(File file) {
         try (java.io.PrintWriter out = new java.io.PrintWriter(file, "UTF-8")) {
+            if (calibrated) out.println("S\t" + metersPerPixel);
             for (Node n : allNodes) out.println("N\t" + n.name + "\t" + n.x + "\t" + n.y + "\t" + (n.building ? "B" : "W"));
             Set<String> seen = new HashSet<>();
             for (Node n : allNodes) for (Edge e : n.adjacencies) {
@@ -390,6 +442,9 @@ public class CampusNavigator extends JPanel {
                     Node n = new Node(p[1], Integer.parseInt(p[2]), Integer.parseInt(p[3]), p[4].equals("B"));
                     allNodes.add(n);
                     byName.put(n.name, n);
+                } else if (p[0].equals("S") && p.length >= 2) {
+                    metersPerPixel = Double.parseDouble(p[1]);
+                    calibrated = true;
                 } else if (p[0].equals("E") && p.length >= 3) {
                     Node a = byName.get(p[1]), b = byName.get(p[2]);
                     if (a != null && b != null) addEdge(a, b);
@@ -468,7 +523,7 @@ public class CampusNavigator extends JPanel {
         if (techMode || editMode || !status.isEmpty()) {
             g2d.setFont(new Font("SansSerif", Font.BOLD, 12));
             String text = editMode
-                    ? "EDIT: click=add/connect  drag=move  right-click=delete  Shift+click=building  B=toggle type  Ctrl+S=save  Esc=deselect  E=exit"
+                    ? "EDIT: click=add/connect  drag=move  right-click=delete  Shift+click=building  B=toggle type  C=set scale  Ctrl+S=save  Esc=deselect  E=exit"
                     : techMode ? "DEBUG MODE: ACTIVE" : "";
             if (!status.isEmpty()) text += (text.isEmpty() ? "" : "   |   ") + status;
             g2d.setColor(Color.BLACK);
