@@ -118,13 +118,17 @@ public class CampusNavigator extends JFrame implements MapPanel.Host {
         editTools.add(pendingScroll);
         editTools.add(Box.createVerticalStrut(6));
 
+        JButton addName = new JButton("Add building name...");
+        addName.addActionListener(e -> addBuildingName());
+        JButton remove = new JButton("Remove a building...");
+        remove.addActionListener(e -> removeBuilding());
         JButton rename = new JButton("Rename selected building...");
         rename.addActionListener(e -> renameSelectedBuilding());
         JButton calibrate = new JButton("Set map scale...");
         calibrate.addActionListener(e -> map.startCalibration());
         JButton save = new JButton("Save  (Ctrl+S)");
         save.addActionListener(e -> saveGraph());
-        for (JButton b : new JButton[]{rename, calibrate, save}) {
+        for (JButton b : new JButton[]{addName, remove, rename, calibrate, save}) {
             b.setAlignmentX(Component.LEFT_ALIGNMENT);
             editTools.add(b);
             editTools.add(Box.createVerticalStrut(4));
@@ -253,6 +257,35 @@ public class CampusNavigator extends JFrame implements MapPanel.Host {
     }
 
     // ------------------------------------------------------------- editing
+
+    private void addBuildingName() {
+        String name = JOptionPane.showInputDialog(this, "Name of the building to add to the list:");
+        if (name == null) return;
+        if (graph.addPending(name)) {
+            structureChanged();
+            status("Added <b>" + name.trim() + "</b> to the list. Pick it there, then click the map.");
+        } else {
+            status("That name is empty or already exists.");
+        }
+    }
+
+    private void removeBuilding() {
+        JComboBox<String> names = new JComboBox<>(graph.allNames().toArray(new String[0]));
+        int answer = JOptionPane.showConfirmDialog(this, new Object[]{"Remove which building?", names},
+                "Remove building", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        String name = (String) names.getSelectedItem();
+        if (answer != JOptionPane.OK_OPTION || name == null) return;
+        Building placed = graph.findBuilding(name);
+        if (placed != null) {
+            int sure = JOptionPane.showConfirmDialog(this, "\"" + name + "\" is placed on the map with "
+                    + placed.entrances.size() + " entrance(s). Remove it from the map too?",
+                    "Remove building", JOptionPane.YES_NO_OPTION);
+            if (sure != JOptionPane.YES_OPTION) return;
+        }
+        graph.removeByName(name);
+        structureChanged();
+        status("Removed <b>" + name + "</b>.");
+    }
 
     private void renameSelectedBuilding() {
         Building b = map.selectedBuilding();

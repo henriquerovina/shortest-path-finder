@@ -43,6 +43,8 @@ Click **Edit walkways and buildings**, then:
 | Drag a node | Move it |
 | Right-click a node | Delete it (a building with no entrances disappears) |
 | **Esc** | Deselect |
+| *Add building name...* | Add a name to the **Buildings to place** list |
+| *Remove a building...* | Delete a building (and its entrances) or an unplaced name |
 | *Rename selected building...* | Rename the building of the selected entrance |
 | *Set map scale...* | Click two nodes with a known real distance and enter it in meters |
 | **Save (Ctrl+S)** | Write `campus_graph.txt` |

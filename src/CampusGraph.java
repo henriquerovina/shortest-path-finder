@@ -36,6 +36,37 @@ class CampusGraph {
         return buildings.get(name);
     }
 
+    /** Adds a name to the "to place" list. False if it is empty or already a building or listed. */
+    boolean addPending(String name) {
+        name = name.trim();
+        if (name.isEmpty() || buildings.containsKey(name)) return false;
+        for (String p : pending) if (p.equalsIgnoreCase(name)) return false;
+        pending.add(name);
+        pending.sort(String.CASE_INSENSITIVE_ORDER);
+        return true;
+    }
+
+    /** Every building name, placed or still waiting to be placed, A to Z. */
+    List<String> allNames() {
+        List<String> names = new ArrayList<>();
+        for (Building b : buildings.values()) names.add(b.name);
+        names.addAll(pending);
+        names.sort(String.CASE_INSENSITIVE_ORDER);
+        return names;
+    }
+
+    /** Removes a placed building (with its entrances) or an unplaced name. Returns what it removed. */
+    boolean removeByName(String name) {
+        boolean removed = pending.removeIf(p -> p.equalsIgnoreCase(name));
+        Building b = buildings.get(name);
+        if (b != null) {
+            for (Node n : new ArrayList<>(b.entrances)) removeNode(n);
+            buildings.remove(name);
+            removed = true;
+        }
+        return removed;
+    }
+
     Building buildingOrNew(String name) {
         Building b = buildings.get(name);
         if (b == null) {
