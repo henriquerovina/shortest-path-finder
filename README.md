@@ -37,6 +37,7 @@ Click **Edit walkways and buildings**, then:
 | Action | Result |
 |---|---|
 | Click empty map | Add a waypoint, connected to the selected node (click along a path to trace it) |
+| Pick a name in **Buildings to place**, then click the map | Place that building's entrance (the name leaves the list; Esc cancels) |
 | Shift + click empty map | Add a building entrance: pick an existing building to add another door, or type a new name |
 | Click an existing node | Connect it to the selected node (click a connected pair again to remove the edge) |
 | Drag a node | Move it |
@@ -46,7 +47,7 @@ Click **Edit walkways and buildings**, then:
 | *Set map scale...* | Click two nodes with a known real distance and enter it in meters |
 | **Save (Ctrl+S)** | Write `campus_graph.txt` |
 
-Building names such as "Eagle Hall" and "Student Union" were derived from the original door labels and can be renamed in the editor.
+Buildings not yet on the map are listed in `campus_graph.txt` as `P` lines and appear in the **Buildings to place** list. Names such as "Eagle Hall" and "Student Union" were derived from the original door labels and can be renamed in the editor.
 
 ### 📏 Real walking distance
 Until you calibrate, distances are marked `~` and use a rough default scale. Set the scale once (two far-apart nodes give the best accuracy) and save; it is stored as the `S` line in `campus_graph.txt`.

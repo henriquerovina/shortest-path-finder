@@ -21,6 +21,8 @@ class CampusGraph {
 
     final List<Node> nodes = new ArrayList<>();
     private final Map<String, Building> buildings = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    /** Building names waiting to be placed on the map (saved as P lines). */
+    final List<String> pending = new ArrayList<>();
     double metersPerPixel = DEFAULT_METERS_PER_PIXEL;
     boolean calibrated = false;
 
@@ -40,6 +42,7 @@ class CampusGraph {
             b = new Building(name);
             buildings.put(name, b);
         }
+        pending.removeIf(p -> p.equalsIgnoreCase(name));
         return b;
     }
 
@@ -194,6 +197,9 @@ class CampusGraph {
     void save(File file) throws IOException {
         try (PrintWriter out = new PrintWriter(file, "UTF-8")) {
             if (calibrated) out.println("S\t" + metersPerPixel);
+            for (String name : pending) {
+                if (!buildings.containsKey(name)) out.println("P\t" + name);
+            }
             for (Node n : nodes) {
                 out.println("N\t" + n.name + "\t" + n.x + "\t" + n.y + "\t" + (n.building == null ? "-" : n.building.name));
             }
@@ -232,6 +238,9 @@ class CampusGraph {
                         byId.put(n.name, n);
                         break;
                     }
+                    case "P":
+                        g.pending.add(p[1]);
+                        break;
                     case "E": {
                         Node a = byId.get(p[1]), b = byId.get(p[2]);
                         if (a != null && b != null) g.connect(a, b);
@@ -254,7 +263,7 @@ class CampusGraph {
             case "Eagle": return "Eagle Hall";
             case "Centennial": return "Centennial Hall";
             case "Union": return "Student Union";
-            case "Veterans": return "Veterans Stadium";
+            case "Veterans": return "Roger Harring Stadium";
             case "Wing Tech": return "Wing Technology Center";
             default: return base;
         }

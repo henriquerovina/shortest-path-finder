@@ -1,3 +1,20 @@
+P	Cartwright Center
+P	Murphy Library
+P	Graff Main Hall
+P	Wittich Hall
+P	Wimberly Hall
+P	Morris Hall
+P	Cowley Hall
+P	Trowbridge Hall
+P	Mitchell Hall
+P	Prairie Springs Science Center
+P	Health Science Center
+P	Coate Hall
+P	Reuter Hall
+P	Laux Hall
+P	Sanford Hall
+P	Drake Hall
+P	Angell Hall
 N	Eagle Door 1	435	150	Eagle Hall
 N	Eagle Door 2	400	105	Eagle Hall
 N	Whitney Center	345	240	Whitney Center
@@ -10,8 +27,8 @@ N	Union Door 1	811	275	Student Union
 N	Union Door 2	894	217	Student Union
 N	Union Door 3	855	177	Student Union
 N	Soccer Bldg	1128	150	Soccer Bldg
-N	Veterans Ent 1	1067	252	Veterans Stadium
-N	Veterans Ent 2	1068	404	Veterans Stadium
+N	Veterans Ent 1	1067	252	Roger Harring Stadium
+N	Veterans Ent 2	1068	404	Roger Harring Stadium
 N	Hetzel Fieldhouse	1258	407	Hetzel Fieldhouse
 N	Wing Tech	752	702	Wing Technology Center
 N	w1	374	173	-

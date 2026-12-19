@@ -13,6 +13,7 @@ class MapPanel extends JPanel {
     /** Callbacks into the surrounding window. */
     interface Host {
         void buildingClicked(Building b);   // user clicked a building in navigation mode
+        void placementDone();               // a pending building was placed (or placement cancelled)
         void structureChanged();            // nodes/buildings/edges changed in the editor
         void geometryChanged();             // a node is being dragged
         void status(String message);
@@ -35,6 +36,7 @@ class MapPanel extends JPanel {
     private boolean dragMoved;
     private boolean calibrating;
     private Node calibA;
+    private String placing; // name of a pending building armed for placement, or null
 
     MapPanel(CampusGraph graph, Host host) {
         this.graph = graph;
@@ -116,7 +118,17 @@ class MapPanel extends JPanel {
         repaint();
     }
 
+    /** Arms a building name: the next click on empty map places its entrance. */
+    void setPlacing(String buildingName) {
+        placing = buildingName;
+        if (buildingName != null) host.status("Click the map where <b>" + buildingName + "</b>'s entrance is.");
+    }
+
     void deselect() {
+        if (placing != null) {
+            placing = null;
+            host.placementDone();
+        }
         selected = null;
         calibrating = false;
         calibA = null;
@@ -227,7 +239,11 @@ class MapPanel extends JPanel {
         if (mx < 0 || my < 0 || mx > CampusGraph.WIDTH || my > CampusGraph.HEIGHT) return;
 
         Node created;
-        if (e.isShiftDown()) {
+        if (placing != null) {
+            created = graph.addEntrance(graph.buildingOrNew(placing), (int) mx, (int) my);
+            placing = null;
+            host.placementDone();
+        } else if (e.isShiftDown()) {
             Building b = askBuilding();
             if (b == null) return;
             created = graph.addEntrance(b, (int) mx, (int) my);

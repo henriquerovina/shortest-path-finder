@@ -16,6 +16,8 @@ public class CampusNavigator extends JFrame implements MapPanel.Host {
     private final JLabel result = new JLabel();
     private final JLabel statusLabel = new JLabel(" ");
     private final JPanel editTools = new JPanel();
+    private final DefaultListModel<String> pendingModel = new DefaultListModel<>();
+    private final JList<String> pendingList = new JList<>(pendingModel);
     private boolean refreshing = false;
     private boolean dirty = false;
 
@@ -100,6 +102,20 @@ public class CampusNavigator extends JFrame implements MapPanel.Host {
         editTools.setLayout(new BoxLayout(editTools, BoxLayout.Y_AXIS));
         editTools.setAlignmentX(Component.LEFT_ALIGNMENT);
         editTools.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
+        JLabel toPlace = new JLabel("Buildings to place (pick one, then click the map):");
+        toPlace.setAlignmentX(Component.LEFT_ALIGNMENT);
+        editTools.add(toPlace);
+        pendingList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        pendingList.addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting() && !refreshing) map.setPlacing(pendingList.getSelectedValue());
+        });
+        JScrollPane pendingScroll = new JScrollPane(pendingList);
+        pendingScroll.setAlignmentX(Component.LEFT_ALIGNMENT);
+        pendingScroll.setPreferredSize(new Dimension(250, 170));
+        pendingScroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 170));
+        editTools.add(pendingScroll);
+        editTools.add(Box.createVerticalStrut(6));
+
         JButton rename = new JButton("Rename selected building...");
         rename.addActionListener(e -> renameSelectedBuilding());
         JButton calibrate = new JButton("Set map scale...");
@@ -142,6 +158,10 @@ public class CampusNavigator extends JFrame implements MapPanel.Host {
             for (Building b : graph.buildings()) model.addElement(b);
             box.setModel(model);
         }
+        String keepPending = pendingList.getSelectedValue();
+        pendingModel.clear();
+        for (String name : graph.pending) pendingModel.addElement(name);
+        if (keepPending != null && pendingModel.contains(keepPending)) pendingList.setSelectedValue(keepPending, true);
         fromBox.setSelectedItem(graph.buildings().contains(keepFrom) ? keepFrom : PLACEHOLDER);
         toBox.setSelectedItem(graph.buildings().contains(keepTo) ? keepTo : PLACEHOLDER);
         refreshing = false;
@@ -199,6 +219,12 @@ public class CampusNavigator extends JFrame implements MapPanel.Host {
         } else {
             toBox.setSelectedItem(b); // triggers updateRoute(true)
         }
+    }
+
+    @Override public void placementDone() {
+        refreshing = true;
+        pendingList.clearSelection();
+        refreshing = false;
     }
 
     @Override public void structureChanged() {
