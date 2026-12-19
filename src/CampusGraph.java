@@ -23,6 +23,8 @@ class CampusGraph {
     private final Map<String, Building> buildings = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     /** Building names waiting to be placed on the map (saved as P lines). */
     final List<String> pending = new ArrayList<>();
+    /** When false (the default) routes stay on sidewalks; when true they may cut through buildings. */
+    boolean allowShortcuts = false;
     double metersPerPixel = DEFAULT_METERS_PER_PIXEL;
     boolean calibrated = false;
 
@@ -119,10 +121,14 @@ class CampusGraph {
     }
 
     void connect(Node a, Node b) {
+        connect(a, b, false);
+    }
+
+    void connect(Node a, Node b, boolean indoor) {
         if (a == b || isConnected(a, b)) return;
         double w = Math.hypot(a.x - b.x, a.y - b.y);
-        a.adjacencies.add(new Edge(b, w));
-        b.adjacencies.add(new Edge(a, w));
+        a.adjacencies.add(new Edge(b, w, indoor));
+        b.adjacencies.add(new Edge(a, w, indoor));
     }
 
     void disconnect(Node a, Node b) {
@@ -140,11 +146,39 @@ class CampusGraph {
         }
     }
 
+    private static boolean touchesWaypoint(Node n) {
+        for (Edge e : n.adjacencies) if (!e.target.isEntrance()) return true;
+        return false;
+    }
+
+    /**
+     * Links every entrance that has no edge to a waypoint to its nearest waypoint (straight-line
+     * distance). Existing edges are never changed. Returns how many entrances were connected.
+     */
+    int autoConnectEntrances() {
+        int connected = 0;
+        for (Node n : nodes) {
+            if (!n.isEntrance() || touchesWaypoint(n)) continue;
+            Node best = null;
+            double bestDist = Double.POSITIVE_INFINITY;
+            for (Node w : nodes) {
+                if (w.isEntrance()) continue;
+                double d = Math.hypot(n.x - w.x, n.y - w.y);
+                if (d < bestDist) { bestDist = d; best = w; }
+            }
+            if (best != null) {
+                connect(n, best);
+                connected++;
+            }
+        }
+        return connected;
+    }
+
     /** Call after nodes were moved. */
     void rebuildWeights() {
         for (Node n : nodes) {
             List<Edge> fresh = new ArrayList<>();
-            for (Edge e : n.adjacencies) fresh.add(new Edge(e.target, Math.hypot(n.x - e.target.x, n.y - e.target.y)));
+            for (Edge e : n.adjacencies) fresh.add(new Edge(e.target, Math.hypot(n.x - e.target.x, n.y - e.target.y), e.indoor));
             n.adjacencies = fresh;
         }
     }
@@ -191,6 +225,7 @@ class CampusGraph {
             Entry cur = queue.poll();
             if (cur.dist > cur.node.dist) continue; // stale entry
             for (Edge e : cur.node.adjacencies) {
+                if (e.indoor && !allowShortcuts) continue;
                 double d = cur.node.dist + e.weight;
                 if (d < e.target.dist) {
                     e.target.dist = d;
@@ -239,7 +274,7 @@ class CampusGraph {
                 for (Edge e : n.adjacencies) {
                     String a = n.name, b = e.target.name;
                     String key = a.compareTo(b) < 0 ? a + "\t" + b : b + "\t" + a;
-                    if (seen.add(key)) out.println("E\t" + key);
+                    if (seen.add(key)) out.println("E\t" + key + (e.indoor ? "\tI" : ""));
                 }
             }
         }
@@ -274,7 +309,7 @@ class CampusGraph {
                         break;
                     case "E": {
                         Node a = byId.get(p[1]), b = byId.get(p[2]);
-                        if (a != null && b != null) g.connect(a, b);
+                        if (a != null && b != null) g.connect(a, b, p.length > 3 && p[3].equals("I"));
                         break;
                     }
                     default:

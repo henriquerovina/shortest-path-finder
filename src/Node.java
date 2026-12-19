@@ -5,10 +5,17 @@ import java.util.List;
 class Edge {
     final Node target;
     final double weight;
+    /** True for a shortcut through a building: only used when the user allows cutting through buildings. */
+    final boolean indoor;
 
     Edge(Node target, double weight) {
+        this(target, weight, false);
+    }
+
+    Edge(Node target, double weight, boolean indoor) {
         this.target = target;
         this.weight = weight;
+        this.indoor = indoor;
     }
 }
 
