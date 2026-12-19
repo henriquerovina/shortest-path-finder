@@ -1,36 +1,29 @@
-P	Cartwright Center
-P	Murphy Library
-P	Graff Main Hall
-P	Wittich Hall
-P	Wimberly Hall
-P	Morris Hall
-P	Cowley Hall
-P	Trowbridge Hall
-P	Mitchell Hall
-P	Prairie Springs Science Center
-P	Health Science Center
-P	Coate Hall
-P	Reuter Hall
-P	Laux Hall
-P	Sanford Hall
-P	Drake Hall
 P	Angell Hall
-N	Eagle Door 1	435	150	Eagle Hall
-N	Eagle Door 2	400	105	Eagle Hall
-N	Whitney Center	345	240	Whitney Center
-N	REC Door 1	542	183	REC
-N	REC Door 2	541	288	REC
-N	Centennial D1	593	502	Centennial Hall
-N	Centennial D2	600	601	Centennial Hall
-N	Centennial D3	688	567	Centennial Hall
-N	Union Door 1	811	275	Student Union
-N	Union Door 2	894	217	Student Union
-N	Union Door 3	855	177	Student Union
-N	Soccer Bldg	1128	150	Soccer Bldg
-N	Veterans Ent 1	1067	252	Roger Harring Stadium
-N	Veterans Ent 2	1068	404	Roger Harring Stadium
-N	Hetzel Fieldhouse	1258	407	Hetzel Fieldhouse
-N	Wing Tech	752	702	Wing Technology Center
+P	Cartwright Center
+P	Centennial Hall
+P	Coate Hall
+P	Cowley Hall
+P	Drake Hall
+P	Eagle Hall
+P	Graff Main Hall
+P	Health Science Center
+P	Hetzel Fieldhouse
+P	Laux Hall
+P	Mitchell Hall
+P	Morris Hall
+P	Murphy Library
+P	Prairie Springs Science Center
+P	REC
+P	Reuter Hall
+P	Roger Harring Stadium
+P	Sanford Hall
+P	Soccer Bldg
+P	Student Union
+P	Trowbridge Hall
+P	Whitney Center
+P	Wimberly Hall
+P	Wing Technology Center
+P	Wittich Hall
 N	w1	374	173	-
 N	w2	375	307	-
 N	w3	394	400	-
@@ -46,37 +39,6 @@ N	w12	545	309	-
 N	w13	912	172	-
 N	w14	773	176	-
 N	w15	538	180	-
-E	Eagle Door 1	REC Door 1
-E	Eagle Door 1	Eagle Door 2
-E	Eagle Door 1	w1
-E	Eagle Door 2	w1
-E	Whitney Center	w1
-E	Whitney Center	w2
-E	REC Door 1	w15
-E	REC Door 2	w12
-E	Centennial D1	Centennial D2
-E	Centennial D1	Centennial D3
-E	Centennial D1	w4
-E	Centennial D2	w6
-E	Centennial D2	Centennial D3
-E	Centennial D2	w5
-E	Centennial D3	w9
-E	Centennial D3	w6
-E	Union Door 1	Union Door 2
-E	Union Door 1	w11
-E	Union Door 1	Union Door 3
-E	Union Door 1	w10
-E	Union Door 2	w10
-E	Union Door 2	Veterans Ent 1
-E	Union Door 2	Union Door 3
-E	Union Door 2	w13
-E	Union Door 3	w14
-E	Soccer Bldg	Veterans Ent 1
-E	Soccer Bldg	w13
-E	Veterans Ent 2	w10
-E	Veterans Ent 2	w8
-E	Hetzel Fieldhouse	w8
-E	Wing Tech	w6
 E	w1	w2
 E	w1	w15
 E	w12	w2
