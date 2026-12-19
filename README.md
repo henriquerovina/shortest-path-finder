@@ -6,39 +6,47 @@ A Java Swing application using **Dijkstra's Algorithm** to calculate and visuali
 I designed this for **personal use** to optimize my daily commute between classes. As a CS student, I wanted a precise tool to map out the best shortcuts between the **Wing Technology Center** labs, **Centennial Hall** lectures, and the **Student Union**.
 
 ### ✨ Key Features
-* **Pathfinding Engine:** Real-time shortest path calculation using weighted graphs and Adjacency Lists.
-* **Toggle Modes:**
-   * **User Mode:** Clean, minimal navigation interface.
-   * **Technical Mode:** Press **'T'** to reveal the waypoint network, node labels, and edge connections.
-* **Animated UI:** Smooth, segment-based path rendering.
-* **Responsive Scaling:** Custom coordinate mapping ensures accuracy across all window sizes.
+* **Pick your route:** choose *I'm at* and *I want to go to* from the building lists (or click two buildings on the map). Dijkstra's algorithm finds the shortest walk.
+* **Best door chosen for you:** every building has one or more entrances. The search starts from all entrances of the start building at once and picks the nearest entrance of the destination.
+* **Real distance and time:** meters, feet and an estimated walk time (1.4 m/s) once the map scale is calibrated.
+* **Walkway editor:** trace the real sidewalks on the satellite map, add buildings and entrances, rename buildings, all saved to `src/campus_graph.txt`.
+* **Animated route** drawn on an aspect-ratio-correct map.
 
 ### 🛠️ Tech Stack
-* **Language:** Java
-* **Graphics:** Swing & AWT (Graphics2D)
-* **Algorithm:** Dijkstra’s
+* **Language:** Java, Swing & AWT (Graphics2D)
+* **Algorithm:** Dijkstra's (multi-source, priority queue)
+
+### 🧱 Code layout
+| File | Role |
+|---|---|
+| `CampusNavigator.java` | Window, building pickers, route summary |
+| `MapPanel.java` | Map drawing, route animation, path editor |
+| `CampusGraph.java` | Graph, buildings, Dijkstra, load/save |
+| `Node.java`, `Building.java` | Data classes |
 
 ### 🚀 How to Run
 Run from the repository root (the app finds `campus_map.png` and `campus_graph.txt` in the root or in `src/`):
 ```bash
-javac src/CampusNavigator.java
+javac src/*.java
 java -cp src CampusNavigator
 ```
 
-### ✏️ Tracing the real walking paths
-The walkway network lives in `src/campus_graph.txt`, not in code. Press **'E'** to enter the path editor and trace the sidewalks on the satellite map:
+### ✏️ Adding buildings and tracing walkways
+Click **Edit walkways and buildings**, then:
 
 | Action | Result |
 |---|---|
 | Click empty map | Add a waypoint, connected to the selected node (click along a path to trace it) |
-| Shift + click empty map | Add a named building/door |
+| Shift + click empty map | Add a building entrance: pick an existing building to add another door, or type a new name |
 | Click an existing node | Connect it to the selected node (click a connected pair again to remove the edge) |
 | Drag a node | Move it |
-| Right-click a node | Delete it |
-| **B** | Toggle selected node between building and waypoint |
-| **C** | Calibrate scale: click two nodes, enter their real distance in meters |
+| Right-click a node | Delete it (a building with no entrances disappears) |
 | **Esc** | Deselect |
-| **Ctrl+S** | Save to `campus_graph.txt` |
+| *Rename selected building...* | Rename the building of the selected entrance |
+| *Set map scale...* | Click two nodes with a known real distance and enter it in meters |
+| **Save (Ctrl+S)** | Write `campus_graph.txt` |
+
+Building names such as "Eagle Hall" and "Student Union" were derived from the original door labels and can be renamed in the editor.
 
 ### 📏 Real walking distance
-After choosing a route the app shows the distance in meters and feet plus an estimated walk time (1.4 m/s). Until you calibrate, values are marked `~` and use a rough default scale. To calibrate, press **E**, then **C**, click two nodes whose real distance you know (for example from a map tool), enter it in meters, and press **Ctrl+S**. The scale is saved as the `S` line in `campus_graph.txt`.
+Until you calibrate, distances are marked `~` and use a rough default scale. Set the scale once (two far-apart nodes give the best accuracy) and save; it is stored as the `S` line in `campus_graph.txt`.

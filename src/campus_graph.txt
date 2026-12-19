@@ -1,34 +1,34 @@
-N	Eagle Door 1	435	150	B
-N	Eagle Door 2	400	105	B
-N	Whitney Center	345	240	B
-N	REC Door 1	542	183	B
-N	REC Door 2	541	288	B
-N	Centennial D1	593	502	B
-N	Centennial D2	600	601	B
-N	Centennial D3	688	567	B
-N	Union Door 1	811	275	B
-N	Union Door 2	894	217	B
-N	Union Door 3	855	177	B
-N	Soccer Bldg	1128	150	B
-N	Veterans Ent 1	1067	252	B
-N	Veterans Ent 2	1068	404	B
-N	Hetzel Fieldhouse	1258	407	B
-N	Wing Tech	752	702	B
-N	w1	374	173	W
-N	w2	375	307	W
-N	w3	394	400	W
-N	w4	541	475	W
-N	w5	545	630	W
-N	w6	734	633	W
-N	w7	940	629	W
-N	w8	919	481	W
-N	w9	715	484	W
-N	w10	911	316	W
-N	w11	718	310	W
-N	w12	545	309	W
-N	w13	912	172	W
-N	w14	773	176	W
-N	w15	538	180	W
+N	Eagle Door 1	435	150	Eagle Hall
+N	Eagle Door 2	400	105	Eagle Hall
+N	Whitney Center	345	240	Whitney Center
+N	REC Door 1	542	183	REC
+N	REC Door 2	541	288	REC
+N	Centennial D1	593	502	Centennial Hall
+N	Centennial D2	600	601	Centennial Hall
+N	Centennial D3	688	567	Centennial Hall
+N	Union Door 1	811	275	Student Union
+N	Union Door 2	894	217	Student Union
+N	Union Door 3	855	177	Student Union
+N	Soccer Bldg	1128	150	Soccer Bldg
+N	Veterans Ent 1	1067	252	Veterans Stadium
+N	Veterans Ent 2	1068	404	Veterans Stadium
+N	Hetzel Fieldhouse	1258	407	Hetzel Fieldhouse
+N	Wing Tech	752	702	Wing Technology Center
+N	w1	374	173	-
+N	w2	375	307	-
+N	w3	394	400	-
+N	w4	541	475	-
+N	w5	545	630	-
+N	w6	734	633	-
+N	w7	940	629	-
+N	w8	919	481	-
+N	w9	715	484	-
+N	w10	911	316	-
+N	w11	718	310	-
+N	w12	545	309	-
+N	w13	912	172	-
+N	w14	773	176	-
+N	w15	538	180	-
 E	Eagle Door 1	REC Door 1
 E	Eagle Door 1	Eagle Door 2
 E	Eagle Door 1	w1
