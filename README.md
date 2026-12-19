@@ -19,8 +19,22 @@ I designed this for **personal use** to optimize my daily commute between classe
 * **Algorithm:** Dijkstra’s
 
 ### 🚀 How to Run
-1. Ensure `campus_map.png` is in the root directory.
-2. **Compile & Run:**
-   ```bash
-   javac src/CampusNavigator.java
-   java -cp src CampusNavigator
+Run from the repository root (the app finds `campus_map.png` and `campus_graph.txt` in the root or in `src/`):
+```bash
+javac src/CampusNavigator.java
+java -cp src CampusNavigator
+```
+
+### ✏️ Tracing the real walking paths
+The walkway network lives in `src/campus_graph.txt`, not in code. Press **'E'** to enter the path editor and trace the sidewalks on the satellite map:
+
+| Action | Result |
+|---|---|
+| Click empty map | Add a waypoint, connected to the selected node (click along a path to trace it) |
+| Shift + click empty map | Add a named building/door |
+| Click an existing node | Connect it to the selected node (click a connected pair again to remove the edge) |
+| Drag a node | Move it |
+| Right-click a node | Delete it |
+| **B** | Toggle selected node between building and waypoint |
+| **Esc** | Deselect |
+| **Ctrl+S** | Save to `campus_graph.txt` |

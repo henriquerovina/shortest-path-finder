@@ -21,15 +21,17 @@ class Edge {
 
 class Node implements Comparable<Node> {
     public final String name;
-    public final int x, y;
+    public int x, y;
+    public boolean building;
     public List<Edge> adjacencies = new ArrayList<>();
     public double minDistance = Double.POSITIVE_INFINITY;
     public Node previous;
 
-    public Node(String name, int x, int y) {
+    public Node(String name, int x, int y, boolean building) {
         this.name = name;
         this.x = x;
         this.y = y;
+        this.building = building;
     }
 
     public void reset() {
@@ -43,6 +45,13 @@ class Node implements Comparable<Node> {
     }
 }
 
+class QueueEntry implements Comparable<QueueEntry> {
+    final Node node;
+    final double dist;
+    QueueEntry(Node node, double dist) { this.node = node; this.dist = dist; }
+    @Override public int compareTo(QueueEntry o) { return Double.compare(dist, o.dist); }
+}
+
 public class CampusNavigator extends JPanel {
     private List<Node> allNodes = new ArrayList<>();
     private Node startNode = null;
@@ -52,6 +61,15 @@ public class CampusNavigator extends JPanel {
     private final Color UWL_MAROON = new Color(128, 0, 0);
     private boolean techMode = false;
 
+    // Path editor state
+    private static final String GRAPH_FILE = "campus_graph.txt";
+    private boolean editMode = false;
+    private Node selected = null;
+    private Node dragging = null;
+    private boolean dragMoved = false;
+    private int nextWaypoint = 1;
+    private String status = "";
+
     // Animation & Scaling Constants
     private double animationProgress = 0.0;
     private Timer animationTimer;
@@ -60,12 +78,14 @@ public class CampusNavigator extends JPanel {
 
     public CampusNavigator() {
         try {
-            mapImage = ImageIO.read(new File("campus_map.png"));
+            mapImage = ImageIO.read(locate("campus_map.png"));
         } catch (IOException e) {
             System.err.println("Could not find campus_map.png");
         }
 
-        setupGraph();
+        File graphFile = locate(GRAPH_FILE);
+        if (graphFile.exists()) loadGraph(graphFile); else setupGraph();
+        refreshWaypointCounter();
 
         setFocusable(true);
         requestFocusInWindow();
@@ -73,16 +93,30 @@ public class CampusNavigator extends JPanel {
         addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
-                if (e.getKeyCode() == KeyEvent.VK_T) {
+                int k = e.getKeyCode();
+                if (k == KeyEvent.VK_T) {
                     techMode = !techMode;
-                    repaint();
+                } else if (k == KeyEvent.VK_E) {
+                    editMode = !editMode;
+                    selected = null;
+                    if (editMode) techMode = true;
+                    status = editMode ? "EDIT MODE" : "";
+                } else if (editMode && k == KeyEvent.VK_ESCAPE) {
+                    selected = null;
+                } else if (editMode && k == KeyEvent.VK_S && e.isControlDown()) {
+                    saveGraph(locate(GRAPH_FILE));
+                } else if (editMode && k == KeyEvent.VK_B && selected != null) {
+                    selected.building = !selected.building;
                 }
+                repaint();
             }
         });
 
         addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
+                requestFocusInWindow();
+                if (editMode) { editPress(e); return; }
                 Node clicked = findClickedNode(e.getX(), e.getY());
                 if (clicked != null) {
                     if (startNode == null || (startNode != null && endNode != null)) {
@@ -96,6 +130,9 @@ public class CampusNavigator extends JPanel {
                         endNode = clicked;
                         runDijkstra(startNode);
                         shortestPath = getShortestPathTo(endNode);
+                        status = endNode.minDistance == Double.POSITIVE_INFINITY
+                                ? "No walkable route between those buildings" : "";
+                        if (!status.isEmpty()) shortestPath.clear();
 
                         animationProgress = 0.0;
                         if (animationTimer != null) animationTimer.stop();
@@ -114,7 +151,25 @@ public class CampusNavigator extends JPanel {
             }
         });
 
+        addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                if (editMode) editRelease(e);
+            }
+        });
+
         addMouseMotionListener(new MouseAdapter() {
+            @Override
+            public void mouseDragged(MouseEvent e) {
+                if (editMode && dragging != null) {
+                    dragging.x = (int) Math.max(0, Math.min(ORIGINAL_WIDTH, e.getX() / (getWidth() / ORIGINAL_WIDTH)));
+                    dragging.y = (int) Math.max(0, Math.min(ORIGINAL_HEIGHT, e.getY() / (getHeight() / ORIGINAL_HEIGHT)));
+                    dragMoved = true;
+                    rebuildWeights();
+                    repaint();
+                }
+            }
+
             @Override
             public void mouseMoved(MouseEvent e) {
                 setCursor(findClickedNode(e.getX(), e.getY()) != null ?
@@ -139,18 +194,19 @@ public class CampusNavigator extends JPanel {
     private void runDijkstra(Node source) {
         resetDistances();
         source.minDistance = 0;
-        PriorityQueue<Node> queue = new PriorityQueue<>();
-        queue.add(source);
+        PriorityQueue<QueueEntry> queue = new PriorityQueue<>();
+        queue.add(new QueueEntry(source, 0));
 
         while (!queue.isEmpty()) {
-            Node u = queue.poll();
+            QueueEntry cur = queue.poll();
+            Node u = cur.node;
+            if (cur.dist > u.minDistance) continue; // stale entry
             for (Edge e : u.adjacencies) {
                 double dist = u.minDistance + e.weight;
                 if (dist < e.target.minDistance) {
-                    queue.remove(e.target);
                     e.target.minDistance = dist;
                     e.target.previous = u;
-                    queue.add(e.target);
+                    queue.add(new QueueEntry(e.target, dist));
                 }
             }
         }
@@ -160,10 +216,28 @@ public class CampusNavigator extends JPanel {
         double scaleX = getWidth() / ORIGINAL_WIDTH;
         double scaleY = getHeight() / ORIGINAL_HEIGHT;
         for (Node n : allNodes) {
-            if (n.name.startsWith("w")) continue;
-            if (Math.hypot((n.x * scaleX) - mouseX, (n.y * scaleY) - mouseY) < 20) return n;
+            if (!n.building && !editMode) continue;
+            if (Math.hypot((n.x * scaleX) - mouseX, (n.y * scaleY) - mouseY) < (editMode ? 12 : 20)) return n;
         }
         return null;
+    }
+
+    private void removeEdge(Node a, Node b) {
+        a.adjacencies.removeIf(e -> e.target == b);
+        b.adjacencies.removeIf(e -> e.target == a);
+    }
+
+    private boolean connected(Node a, Node b) {
+        for (Edge e : a.adjacencies) if (e.target == b) return true;
+        return false;
+    }
+
+    private void rebuildWeights() {
+        for (Node n : allNodes) {
+            List<Edge> fresh = new ArrayList<>();
+            for (Edge e : n.adjacencies) fresh.add(new Edge(e.target, Math.hypot(n.x - e.target.x, n.y - e.target.y)));
+            n.adjacencies = fresh;
+        }
     }
 
     private void addEdge(Node a, Node b) {
@@ -174,32 +248,32 @@ public class CampusNavigator extends JPanel {
 
     private void setupGraph() {
         // --- Building Nodes ---
-        Node eagleD1 = new Node("Eagle Door 1", 435, 150);
-        Node eagleD2 = new Node("Eagle Door 2", 400, 105);
-        Node whitney = new Node("Whitney Center", 345, 240);
-        Node recD1   = new Node("REC Door 1", 542, 183);
-        Node recD2   = new Node("REC Door 2", 541, 288);
-        Node centD1  = new Node("Centennial D1", 593, 502);
-        Node centD2  = new Node("Centennial D2", 600, 601);
-        Node centD3  = new Node("Centennial D3", 688, 567);
-        Node unionD1 = new Node("Union Door 1", 811, 275);
-        Node unionD2 = new Node("Union Door 2", 894, 217);
-        Node unionD3 = new Node("Union Door 3", 855, 177);
-        Node soccer  = new Node("Soccer Bldg", 1128, 150);
-        Node vet1    = new Node("Veterans Ent 1", 1067, 252);
-        Node vet2    = new Node("Veterans Ent 2", 1068, 404);
-        Node hetzel  = new Node("Hetzel Fieldhouse", 1258, 407);
-        Node wing    = new Node("Wing Tech", 752, 702);
+        Node eagleD1 = new Node("Eagle Door 1", 435, 150, true);
+        Node eagleD2 = new Node("Eagle Door 2", 400, 105, true);
+        Node whitney = new Node("Whitney Center", 345, 240, true);
+        Node recD1   = new Node("REC Door 1", 542, 183, true);
+        Node recD2   = new Node("REC Door 2", 541, 288, true);
+        Node centD1  = new Node("Centennial D1", 593, 502, true);
+        Node centD2  = new Node("Centennial D2", 600, 601, true);
+        Node centD3  = new Node("Centennial D3", 688, 567, true);
+        Node unionD1 = new Node("Union Door 1", 811, 275, true);
+        Node unionD2 = new Node("Union Door 2", 894, 217, true);
+        Node unionD3 = new Node("Union Door 3", 855, 177, true);
+        Node soccer  = new Node("Soccer Bldg", 1128, 150, true);
+        Node vet1    = new Node("Veterans Ent 1", 1067, 252, true);
+        Node vet2    = new Node("Veterans Ent 2", 1068, 404, true);
+        Node hetzel  = new Node("Hetzel Fieldhouse", 1258, 407, true);
+        Node wing    = new Node("Wing Tech", 752, 702, true);
 
         // --- Waypoints ---
-        Node w1 = new Node("w1", 374, 173);   Node w2 = new Node("w2", 375, 307);
-        Node w3 = new Node("w3", 394, 400);   Node w4 = new Node("w4", 541, 475);
-        Node w5 = new Node("w5", 545, 630);   Node w6 = new Node("w6", 734, 633);
-        Node w7 = new Node("w7", 940, 629);   Node w8 = new Node("w8", 919, 481);
-        Node w9 = new Node("w9", 715, 484);   Node w10 = new Node("w10", 911, 316);
-        Node w11 = new Node("w11", 718, 310); Node w12 = new Node("w12", 545, 309);
-        Node w13 = new Node("w13", 912, 172); Node w14 = new Node("w14", 773, 176);
-        Node w15 = new Node("w15", 538, 180);
+        Node w1 = new Node("w1", 374, 173, false);   Node w2 = new Node("w2", 375, 307, false);
+        Node w3 = new Node("w3", 394, 400, false);   Node w4 = new Node("w4", 541, 475, false);
+        Node w5 = new Node("w5", 545, 630, false);   Node w6 = new Node("w6", 734, 633, false);
+        Node w7 = new Node("w7", 940, 629, false);   Node w8 = new Node("w8", 919, 481, false);
+        Node w9 = new Node("w9", 715, 484, false);   Node w10 = new Node("w10", 911, 316, false);
+        Node w11 = new Node("w11", 718, 310, false); Node w12 = new Node("w12", 545, 309, false);
+        Node w13 = new Node("w13", 912, 172, false); Node w14 = new Node("w14", 773, 176, false);
+        Node w15 = new Node("w15", 538, 180, false);
 
         allNodes.addAll(Arrays.asList(eagleD1, eagleD2, whitney, recD1, recD2, centD1, centD2, centD3,
                 unionD1, unionD2, unionD3, soccer, vet1, vet2, hetzel, wing,
@@ -223,6 +297,107 @@ public class CampusNavigator extends JPanel {
         // Campus Shortcuts
         addEdge(w6, w9);
         addEdge(w6, centD3);
+    }
+
+    // --- Path editor ---
+    private void editPress(MouseEvent e) {
+        Node hit = findClickedNode(e.getX(), e.getY());
+        double scaleX = getWidth() / ORIGINAL_WIDTH, scaleY = getHeight() / ORIGINAL_HEIGHT;
+
+        if (SwingUtilities.isRightMouseButton(e)) {
+            if (hit != null) {
+                for (Node n : new ArrayList<>(allNodes)) removeEdge(n, hit);
+                allNodes.remove(hit);
+                if (selected == hit) selected = null;
+            }
+            repaint();
+            return;
+        }
+
+        if (hit != null) {
+            dragging = hit;
+            dragMoved = false;
+            pendingClick = hit;
+        } else {
+            int ox = (int) (e.getX() / scaleX), oy = (int) (e.getY() / scaleY);
+            Node created;
+            if (e.isShiftDown()) {
+                String name = JOptionPane.showInputDialog(this, "Building / door name:");
+                if (name == null || name.trim().isEmpty()) return;
+                created = new Node(name.trim(), ox, oy, true);
+            } else {
+                created = new Node("w" + (nextWaypoint++), ox, oy, false);
+            }
+            allNodes.add(created);
+            if (selected != null) addEdge(selected, created);
+            selected = created;
+        }
+        repaint();
+    }
+
+    private Node pendingClick = null;
+
+    private void editRelease(MouseEvent e) {
+        if (dragging != null && !dragMoved && pendingClick == dragging) {
+            // plain click on a node: connect/disconnect from the selected node, then select it
+            if (selected != null && selected != dragging) {
+                if (connected(selected, dragging)) removeEdge(selected, dragging);
+                else addEdge(selected, dragging);
+            }
+            selected = dragging;
+        }
+        dragging = null;
+        pendingClick = null;
+        repaint();
+    }
+
+    private void refreshWaypointCounter() {
+        nextWaypoint = 1;
+        for (Node n : allNodes) {
+            if (n.name.matches("w\\d+")) nextWaypoint = Math.max(nextWaypoint, Integer.parseInt(n.name.substring(1)) + 1);
+        }
+    }
+
+    private static File locate(String name) {
+        File f = new File(name);
+        if (f.exists()) return f;
+        File inSrc = new File("src", name);
+        return inSrc.exists() ? inSrc : f;
+    }
+
+    // File format (tab separated):  N<TAB>name<TAB>x<TAB>y<TAB>B|W   and   E<TAB>nameA<TAB>nameB
+    private void saveGraph(File file) {
+        try (java.io.PrintWriter out = new java.io.PrintWriter(file, "UTF-8")) {
+            for (Node n : allNodes) out.println("N\t" + n.name + "\t" + n.x + "\t" + n.y + "\t" + (n.building ? "B" : "W"));
+            Set<String> seen = new HashSet<>();
+            for (Node n : allNodes) for (Edge e : n.adjacencies) {
+                String key = n.name.compareTo(e.target.name) < 0 ? n.name + "\t" + e.target.name : e.target.name + "\t" + n.name;
+                if (seen.add(key)) out.println("E\t" + key);
+            }
+            status = "Saved " + file.getPath();
+        } catch (IOException ex) {
+            status = "Save failed: " + ex.getMessage();
+        }
+    }
+
+    private void loadGraph(File file) {
+        allNodes.clear();
+        Map<String, Node> byName = new HashMap<>();
+        try {
+            for (String line : java.nio.file.Files.readAllLines(file.toPath())) {
+                String[] p = line.split("\t");
+                if (p[0].equals("N") && p.length >= 5) {
+                    Node n = new Node(p[1], Integer.parseInt(p[2]), Integer.parseInt(p[3]), p[4].equals("B"));
+                    allNodes.add(n);
+                    byName.put(n.name, n);
+                } else if (p[0].equals("E") && p.length >= 3) {
+                    Node a = byName.get(p[1]), b = byName.get(p[2]);
+                    if (a != null && b != null) addEdge(a, b);
+                }
+            }
+        } catch (IOException | NumberFormatException ex) {
+            System.err.println("Could not read " + file + ": " + ex.getMessage());
+        }
     }
 
     @Override
@@ -261,8 +436,8 @@ public class CampusNavigator extends JPanel {
 
         // --- 3. NODES & LABELS ---
         for (Node n : allNodes) {
-            boolean isWaypoint = n.name.startsWith("w");
-            if (isWaypoint && !techMode) continue;
+            boolean isWaypoint = !n.building;
+            if (isWaypoint && !techMode && !editMode) continue;
 
             int sx = (int)(n.x * scaleX), sy = (int)(n.y * scaleY);
 
@@ -284,12 +459,22 @@ public class CampusNavigator extends JPanel {
             }
         }
 
-        // --- 4. DEBUG OVERLAY ---
-        if (techMode) {
+        // --- 4. DEBUG / EDIT OVERLAY ---
+        if (editMode && selected != null) {
+            g2d.setColor(Color.MAGENTA);
+            g2d.setStroke(new BasicStroke(2));
+            g2d.drawOval((int)(selected.x * scaleX) - 9, (int)(selected.y * scaleY) - 9, 18, 18);
+        }
+        if (techMode || editMode || !status.isEmpty()) {
+            g2d.setFont(new Font("SansSerif", Font.BOLD, 12));
+            String text = editMode
+                    ? "EDIT: click=add/connect  drag=move  right-click=delete  Shift+click=building  B=toggle type  Ctrl+S=save  Esc=deselect  E=exit"
+                    : techMode ? "DEBUG MODE: ACTIVE" : "";
+            if (!status.isEmpty()) text += (text.isEmpty() ? "" : "   |   ") + status;
             g2d.setColor(Color.BLACK);
-            g2d.fillRect(10, 10, 180, 30);
-            g2d.setColor(Color.CYAN);
-            g2d.drawString("DEBUG MODE: ACTIVE", 20, 30);
+            g2d.fillRect(10, 10, g2d.getFontMetrics().stringWidth(text) + 20, 26);
+            g2d.setColor(editMode ? Color.ORANGE : Color.CYAN);
+            g2d.drawString(text, 20, 28);
         }
     }
 
