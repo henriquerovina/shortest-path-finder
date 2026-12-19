@@ -194,12 +194,20 @@ public class CampusNavigator extends JFrame implements MapPanel.Host {
             } else {
                 double m = graph.meters(r.pixels);
                 String approx = graph.calibrated ? "" : "~";
-                show(String.format("<b>%s%d m</b> (%s%d ft)<br>About <b>%s%d min</b> walk<br><br>Leave by: %s<br>Arrive at: %s%s",
+                show(String.format("<b>%s%d m</b> (%s%d ft)<br>About <b>%s%d min</b> walk<br><br>Leave from: %s<br>Arrive at: %s%s",
                         approx, Math.round(m), approx, Math.round(m * 3.28084), approx, graph.walkMinutes(r.pixels),
-                        r.start().name, r.end().name,
+                        doorLabel(r.start()), doorLabel(r.end()),
                         graph.calibrated ? "" : "<br><br><i>Map scale not calibrated yet, distances are rough.</i>"));
             }
         }
+    }
+
+    /** "Centennial Hall (entrance 2 of 3)", or just the building name when it has one entrance. */
+    private static String doorLabel(Node n) {
+        Building b = n.building;
+        if (b == null) return n.name;
+        int count = b.entrances.size();
+        return count == 1 ? b.name : b.name + " (entrance " + (b.entrances.indexOf(n) + 1) + " of " + count + ")";
     }
 
     private void show(String html) {
